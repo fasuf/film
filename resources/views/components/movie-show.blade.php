@@ -59,7 +59,7 @@
                       <tbody>
                         @foreach ($perans as $peran)
                         <tr>
-                          <td class="w3-list-info">{{ $peran->cast_id }}</td>
+                          <td class="w3-list-info">{{ $peran->cast->name ?? '-' }}</td>
                           <td class="w3-list-info">{{ $peran->actor }}</td>
                         </tr>
                         @endforeach
@@ -114,30 +114,50 @@
           </div>
         </div>
         <div class="clearfix"> </div>
-        <div class="all-comments">
+        <div class="all-comments" id="comments">
           <div class="all-comments-info">
             <a href="#">Comments</a>
+            @if (session('success'))
+              <div class="alert alert-success" role="alert">{{ session('success') }}</div>
+            @endif
             <div class="agile-info-wthree-box">
-              <form>
-                <input type="text" placeholder="Name" required="">			           					   
-                <input type="text" placeholder="Email" required="">
-                <input type="text" placeholder="Phone" required="">
-                <textarea placeholder="Message" required=""></textarea>
-                <input type="submit" value="SEND">
-                <div class="clearfix"> </div>
-              </form>
+              @guest
+                <p>Silakan login terlebih dahulu untuk memberikan komentar</p>
+                <button type="button" data-toggle="modal" data-target="#myModal">Login</button>
+              @endguest
+              @auth
+                <form action="{{ route('comments.store', $film->id) }}" method="POST">
+                  @csrf
+                  <textarea name="comment" placeholder="Message" maxlength="500" required>{{ old('comment') }}</textarea>
+                  @error('comment')
+                    <div class="text-danger">{{ $message }}</div>
+                  @enderror
+                  <select name="rating" required>
+                    <option value="">Pilih rating</option>
+                    @for ($rating = 1; $rating <= 5; $rating++)
+                      <option value="{{ $rating }}" {{ (string) old('rating') === (string) $rating ? 'selected' : '' }}>{{ $rating }}</option>
+                    @endfor
+                  </select>
+                  @error('rating')
+                    <div class="text-danger">{{ $message }}</div>
+                  @enderror
+                  <input type="submit" value="SEND">
+                  <div class="clearfix"> </div>
+                </form>
+              @endauth
             </div>
           </div>
           <div class="media-grids">
             @foreach ($comments as $comment)
               <div class="media">
-                <h5>{{ $comment->user_id }}</h5>
+                <h5>{{ $comment->user->name ?? 'Pengguna' }}</h5>
                 <div class="media-left">
                   <a href="#">
                     <img src="{{ asset('storage/images/user.jpg') }}" title="One movies" alt=" " />
                   </a>
                 </div>
                 <div class="media-body">
+                  <p>Rating: {{ $comment->rating }}/5</p>
                   <p>{{ $comment->comment }}</p>
                 </div>
               </div>
